@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>¿Quieres ser mi Valentín?</title>
+  <style>
+    :root{
+      --bg1:#ffdde1;
+      --bg2:#ee9ca7;
+      --card: rgba(255,255,255,.75);
+      --text:#1f1f1f;
+      --yes:#2ecc71;
+      --no:#ff4d6d;
+      --shadow: 0 12px 30px rgba(0,0,0,.18);
+      --radius: 22px;
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      overflow:hidden;
+      background: radial-gradient(1200px 700px at 20% 10%, #fff 0%, transparent 55%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    /* Corazón flotante */
+    .heart{
+      position: fixed;
+      left: 10vw;
+      top: 20vh;
+      width: 52px;
+      height: 52px;
+      transform: rotate(45deg);
+      background: rgba(255, 64, 129, .95);
+      filter: drop-shadow(0 10px 18px rgba(255, 64, 129, .35));
+      border-radius: 12px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .heart::before,
+    .heart::after{
+      content:"";
+      position:absolute;
+      width: 52px;
+      height: 52px;
+      background: rgba(255, 64, 129, .95);
+      border-radius: 50%;
+    }
+    .heart::before{ left:-26px; top:0; }
+    .heart::after{ left:0; top:-26px; }
+
+    /* Escena */
+    .wrap{
+      height:100%;
+      display:grid;
+      place-items:center;
+      padding: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card{
+      width:min(680px, 100%);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.45);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: clamp(18px, 4vw, 34px);
+      text-align:center;
+      position: relative;
+    }
+
+    h1{
+      margin: 0 0 10px 0;
+      font-size: clamp(26px, 5vw, 44px);
+      letter-spacing: -0.02em;
+    }
+    p.sub{
+      margin: 0 0 18px 0;
+      opacity: .85;
+      font-size: clamp(14px, 2.5vw, 17px);
+    }
+
+    .btnRow{
+      display:flex;
+      gap: 12px;
+      justify-content:center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      position: relative;
+      min-height: 64px;
+    }
+
+    button{
+      border: none;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 18px rgba(0,0,0,.12);
+      transition: transform .12s ease, filter .12s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active{ transform: scale(.98); }
+
+    #yes{
+      background: linear-gradient(180deg, #39e27d, var(--yes));
+      color: #063a1d;
+    }
+    #yes:hover{ filter: brightness(1.03); }
+
+    /* El NO se posiciona absolutamente cuando empieza a escapar */
+    #no{
+      background: linear-gradient(180deg, #ff6b81, var(--no));
+      color: #fff;
+      position: relative;
+    }
+
+    .msg{
+      margin-top: 18px;
+      padding: 14px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.65);
+      border: 1px solid rgba(255,255,255,.55);
+      display:none;
+      font-size: clamp(15px, 2.7vw, 18px);
+      line-height: 1.35;
+    }
+
+    .msg strong{ display:block; font-size: 1.05em; margin-bottom: 6px; }
+
+    .hint{
+      margin-top: 10px;
+      opacity:.7;
+      font-size: 13px;
+    }
+
+    @media (max-width: 420px){
+      button{ width: 100%; max-width: 260px; }
+      .btnRow{ gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="heart" id="heart" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <section class="card" id="card">
+      <h1>¿Quieres ser mi Valentín? 💘</h1>
+      <p class="sub">Tienes una sola opción correcta… (bueno, casi 😄)</p>
+
+      <div class="btnRow" id="btnRow">
+        <button id="yes" type="button">Sí</button>
+        <button id="no" type="button">No</button>
+      </div>
+
+      <div class="msg" id="msg">
+        <strong>Sabía que darías que sí 💖</strong>
+        Nos vemos el 14 de febrero en un almuerzo romantico. 🥂✨
+      </div>
+
+      <div class="hint" id="hint">Tip: En móvil, intenta tocar “No”.</div>
+    </section>
+  </main>
+
+  <script>
+    // --- Corazón flotando por la pantalla ---
+    const heart = document.getElementById("heart");
+    let hx = window.innerWidth * 0.15;
+    let hy = window.innerHeight * 0.25;
+    let hvx = 1.25;
+    let hvy = 1.05;
+
+    function moveHeart(){
+      hx += hvx;
+      hy += hvy;
+
+      const w = 52, h = 52;
+      if (hx <= 0 || hx + w >= window.innerWidth) hvx *= -1;
+      if (hy <= 0 || hy + h >= window.innerHeight) hvy *= -1;
+
+      heart.style.transform = `translate(${hx}px, ${hy}px) rotate(45deg)`;
+      requestAnimationFrame(moveHeart);
+    }
+    moveHeart();
+
+    // --- Botones ---
+    const btnNo = document.getElementById("no");
+    const btnYes = document.getElementById("yes");
+    const msg = document.getElementById("msg");
+    const btnRow = document.getElementById("btnRow");
+
+    // Estado para NO escapista
+    let noIsFloating = false;
+
+    function rand(min, max){
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function placeNoSomewhereElse(){
+      const padding = 12;
+      const bw = btnNo.offsetWidth;
+      const bh = btnNo.offsetHeight;
+
+      // límites: pantalla completa, pero evitando que se salga
+      const maxX = window.innerWidth - bw - padding;
+      const maxY = window.innerHeight - bh - padding;
+
+      // intenta evitar caer encima del card (para que sea más gracioso)
+      const card = document.getElementById("card");
+      const r = card.getBoundingClientRect();
+
+      let x, y, tries = 0;
+      do{
+        x = rand(padding, maxX);
+        y = rand(padding, maxY);
+        tries++;
+        // que no caiga dentro del rect del card (con margen)
+      }while(
+        tries < 25 &&
+        x > (r.left - 20) && x < (r.right - bw + 20) &&
+        y > (r.top - 20) && y < (r.bottom - bh + 20)
+      );
+
+      // convertir a absoluto solo una vez
+      if (!noIsFloating){
+        noIsFloating = true;
+        const current = btnNo.getBoundingClientRect();
+        btnNo.style.position = "fixed";
+        btnNo.style.left = current.left + "px";
+        btnNo.style.top = current.top + "px";
+        btnNo.style.zIndex = 9999;
+      }
+
+      btnNo.style.left = x + "px";
+      btnNo.style.top = y + "px";
+    }
+
+    // Desktop: cuando acercas el mouse, se escapa
+    btnNo.addEventListener("mouseenter", placeNoSomewhereElse);
+
+    // Móvil: cuando intentan tocar, también se escapa
+    btnNo.addEventListener("touchstart", (e) => {
+      e.preventDefault(); // evita "click" fantasma
+      placeNoSomewhereElse();
+    }, { passive: false });
+
+    // Si igual llegaran a clicar (muy difícil), que también se escape
+    btnNo.addEventListener("click", (e) => {
+      e.preventDefault();
+      placeNoSomewhereElse();
+    });
+
+    // Sí: muestra el mensaje y desactiva la persecución
+    btnYes.addEventListener("click", () => {
+      msg.style.display = "block";
+      btnYes.disabled = true;
+      btnNo.disabled = true;
+      btnYes.style.cursor = "default";
+      btnNo.style.cursor = "default";
+
+      // centra la atención
+      document.getElementById("hint").textContent = "❤️ Ya está decidido ❤️";
+    });
+
+    // Reajuste si cambia el tamaño (rotación móvil, etc.)
+    window.addEventListener("resize", () => {
+      // si NO ya estaba flotando, no hacemos nada especial
+      // si estaba flotando, lo recolocamos para que no quede fuera
+      if (noIsFloating) placeNoSomewhereElse();
+    });
+  </script>
+</body>
+</html>
